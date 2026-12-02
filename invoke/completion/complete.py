@@ -17,6 +17,19 @@ if TYPE_CHECKING:
     from ..parser import Parser, ParseResult, ParserContext
 
 
+def split_completion_input(invocation: str) -> List[str]:
+    """Split completion input while allowing an unfinished quote."""
+    lexer = shlex.shlex(invocation, posix=True)
+    lexer.whitespace_split = True
+    try:
+        return list(lexer)
+    except ValueError:
+        state = getattr(lexer, "state", None)
+        if state in ("'", '"'):
+            return shlex.split(invocation + state)
+        raise
+
+
 def complete(
     names: List[str],
     core: "ParseResult",
@@ -29,7 +42,7 @@ def complete(
     invocation = re.sub(r"^({}) ".format("|".join(names)), "", core.remainder)
     debug("Completing for invocation: {!r}".format(invocation))
     # Tokenize (shlex will have to do)
-    tokens = shlex.split(invocation)
+    tokens = split_completion_input(invocation)
     # Handle flags (partial or otherwise)
     if tokens and tokens[-1].startswith("-"):
         tail = tokens[-1]

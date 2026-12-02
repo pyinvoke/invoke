@@ -2,7 +2,6 @@ import getpass
 import inspect
 import json
 import os
-import shlex
 import sys
 import textwrap
 from importlib import import_module  # buffalo buffalo
@@ -18,7 +17,11 @@ from typing import (
 )
 
 from . import Collection, Config, Executor, FilesystemLoader
-from .completion.complete import complete, print_completion_script
+from .completion.complete import (
+    complete,
+    print_completion_script,
+    split_completion_input,
+)
 from .exceptions import CollectionNotFound, Exit, ParseError, UnexpectedExit
 from .parser import Argument, Parser, ParserContext
 from .terminals import pty_size
@@ -725,7 +728,7 @@ class Program:
             context: Optional[ParserContext]
             try:
                 context = parser.parse_argv(
-                    shlex.split(self.core.remainder)[1:]
+                    split_completion_input(self.core.remainder)[1:]
                 )[0]
             except ParseError as e:
                 # Incomplete flags are normal while tab-completing.
