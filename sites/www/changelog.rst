@@ -2,6 +2,8 @@
 Changelog
 =========
 
+- :bug:`1036` Register all configured command names in generated Fish
+  completions, including ``inv``. Thanks to Techcable for the report.
 - :release:`3.0.3 <2026-04-07>`
 - :support:`- backported` Reverted the `@task
   <invoke.tasks.task>` return value type hint change; it actually just makes

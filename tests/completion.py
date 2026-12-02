@@ -92,7 +92,20 @@ class CompletionScriptPrinter:
             "someappname --print-completion-script fish", invoke=False
         )
         assert "function __complete_someappname" in out
-        assert "complete --command someappname" in out
+        assert "complete --command 'someappname'" in out
+
+    def fish_registers_aliases(self):
+        out, err = expect(
+            "someappname --print-completion-script fish",
+            program=Program(
+                binary_names=["someappname", "shorterapp", "literal\\", "it's"]
+            ),
+            invoke=False,
+        )
+        assert (
+            r"complete --command 'someappname' --command 'shorterapp'"
+            r" --command 'literal\\' --command 'it\'s' " in out
+        )
 
 
 class ShellCompletion:

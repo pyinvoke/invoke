@@ -293,10 +293,11 @@ your needs, where the program is installed, and your shell:
   But again, this is entirely up to you and your shell.
 
   .. note::
-    If you're using ``fish``, you *must* use this tactic, as our fish
-    completion script is not suitable for direct sourcing. Fish shell users
-    should direct the output of the command to a file in the
-    ``~/.config/fish/completions/`` directory.
+    Fish loads completions from a file named after the command. Save the
+    script as ``invoke.fish`` in ``~/.config/fish/completions/`` to enable
+    autoloading for ``invoke``. To autoload completions for ``inv``, make
+    the same script available in that directory as ``inv.fish``, for example
+    by symlinking it to ``invoke.fish``.
 
 - Finally, if your copy of the needing-completion program is only installed in
   a specific environment like a virtualenv, you can use either of the above
