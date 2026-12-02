@@ -125,5 +125,15 @@ def print_completion_script(shell: str, names: List[str]) -> None:
     binary = names[0]
     with open(path, "r") as script:
         print(
-            script.read().format(binary=binary, spaced_names=" ".join(names))
+            script.read().format(
+                binary=binary,
+                spaced_names=" ".join(names),
+                # Fish escapes backslashes and quotes in single-quoted names.
+                fish_commands=" ".join(
+                    "--command '{}'".format(
+                        name.replace("\\", "\\\\").replace("'", "\\'")
+                    )
+                    for name in names
+                ),
+            )
         )
