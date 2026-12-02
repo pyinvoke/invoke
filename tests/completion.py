@@ -141,6 +141,10 @@ class ShellCompletion:
     def task_collection_flag_does_not_select_a_collection(self):
         expect("--complete -- invoke noop -c foo", out="foo\nnoop\n")
 
+    def incomplete_quote_keeps_collection_from_completion_input(self):
+        output, _ = expect("--complete -- invoke -c foo my '")
+        assert "mytask\n" in output
+
     def custom_binary_name_completes(self):
         expect(
             "myapp -c integration --complete -- ba",
