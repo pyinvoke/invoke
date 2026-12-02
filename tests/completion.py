@@ -2,6 +2,7 @@ import os
 import sys
 
 from invoke import Program, task, Collection
+from invoke.completion.complete import split_completion_input
 
 import pytest
 
@@ -144,6 +145,10 @@ class ShellCompletion:
     def incomplete_quote_keeps_collection_from_completion_input(self):
         output, _ = expect("--complete -- invoke -c foo my '")
         assert "mytask\n" in output
+
+    def incomplete_escape_remains_invalid_completion_input(self):
+        with pytest.raises(ValueError):
+            split_completion_input("invoke -c foo \\")
 
     def custom_binary_name_completes(self):
         expect(
