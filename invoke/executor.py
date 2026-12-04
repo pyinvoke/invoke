@@ -174,8 +174,9 @@ class Executor:
                 name, kwargs = task
             c = Call(self.collection[name], kwargs=kwargs, called_as=name)
             calls.append(c)
-        if not tasks and self.collection.default is not None:
-            calls = [Call(self.collection[self.collection.default])]
+        default = self.collection.default
+        if not tasks and default is not None:
+            calls = [Call(self.collection[default], called_as=default)]
         return calls
 
     def dedupe(self, calls: List["Call"]) -> List["Call"]:
