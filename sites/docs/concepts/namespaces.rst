@@ -243,11 +243,13 @@ And ``tasks/docs.py``::
     def clean(c):
         c.run("rm -rf docs/_build")
 
-Tying them together is ``tasks/__init__.py``::
+Invoke loads ``tasks/__init__.py`` when it collects tasks from a package.
+It does not discover tasks in other modules automatically. Import the modules
+you want to expose and add them to the namespace in ``tasks/__init__.py``::
 
     from invoke import Collection
 
-    import release, docs
+    from . import release, docs
 
     ns = Collection()
     ns.add_collection(Collection.from_module(release))
@@ -355,8 +357,8 @@ sake. Just because it's stored in a module doesn't mean we must use
 
     from invoke import Collection
 
-    import docs
-    from release import release
+    from . import docs
+    from .release import release
 
     ns = Collection()
     ns.add_collection(docs)
@@ -382,7 +384,7 @@ appropriate::
 
     from invoke import Collection
 
-    import docs, release
+    from . import docs, release
 
     ns = Collection(release.release, docs)
 
