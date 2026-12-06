@@ -868,7 +868,10 @@ class Program:
             pairs.append((full, helpline(task)))
         # Determine whether we're at max-depth or not
         truncate = self.list_depth and (len(ancestors) + 1) >= self.list_depth
-        for name, subcoll in sorted(coll.collections.items()):
+        collections = list(coll.collections.items())
+        if coll.sort_collections:
+            collections.sort()
+        for name, subcoll in collections:
             displayname = name
             if ancestors or self.list_root:
                 displayname = ".{}".format(displayname)

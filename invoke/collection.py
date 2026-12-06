@@ -14,6 +14,9 @@ class Collection:
     A collection of executable tasks. See :doc:`/concepts/namespaces`.
 
     .. versionadded:: 1.0
+    .. versionchanged:: 3.1
+        Set ``sort_collections`` to ``False`` to list this collection's
+        immediate subcollections in insertion order.
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -93,6 +96,7 @@ class Collection:
         # Initialize
         self.tasks = Lexicon()
         self.collections = Lexicon()
+        self.sort_collections = True
         self.default: Optional[str] = None
         self.name = None
         self._configuration: Dict[str, Any] = {}
@@ -216,6 +220,7 @@ class Collection:
                 ret = instantiate(obj_name=obj.name)
                 ret.tasks = ret._transform_lexicon(obj.tasks)
                 ret.collections = ret._transform_lexicon(obj.collections)
+                ret.sort_collections = obj.sort_collections
                 ret.default = (
                     ret.transform(obj.default) if obj.default else None
                 )
@@ -587,6 +592,9 @@ class Collection:
 
         .. versionadded:: 1.0
         """
+        collections = list(self.collections.values())
+        if self.sort_collections:
+            collections.sort(key=lambda x: x.name or "")
         return {
             "name": self.name,
             "help": helpline(self),
@@ -599,10 +607,5 @@ class Collection:
                 }
                 for x in sorted(self.tasks.values(), key=lambda x: x.name)
             ],
-            "collections": [
-                x.serialized()
-                for x in sorted(
-                    self.collections.values(), key=lambda x: x.name or ""
-                )
-            ],
+            "collections": [x.serialized() for x in collections],
         }

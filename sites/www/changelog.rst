@@ -2,6 +2,9 @@
 Changelog
 =========
 
+- :feature:`1105` Set ``Collection.sort_collections`` to ``False`` to list
+  subcollections in insertion order. Thanks to ``ChinesePrince07`` for the
+  patch.
 - :release:`3.0.3 <2026-04-07>`
 - :support:`- backported` Reverted the `@task
   <invoke.tasks.task>` return value type hint change; it actually just makes

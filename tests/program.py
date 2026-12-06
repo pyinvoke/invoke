@@ -3,6 +3,7 @@ import os
 import sys
 from io import BytesIO
 from pathlib import Path
+from types import ModuleType
 from unittest.mock import ANY, Mock, patch
 
 import pytest
@@ -738,6 +739,34 @@ Options:
 
     class task_list:
         "--list"
+
+        @pytest.mark.parametrize("list_format", ("flat", "nested", "json"))
+        @pytest.mark.parametrize("sort_collections", (True, False))
+        def collection_listing_order(self, list_format, sort_collections):
+            module = ModuleType("ordered_tasks")
+            names = ["deploy", "provision", "build"]
+            first = Task(lambda c: None, name="first")
+            last = Task(lambda c: None, name="last")
+            module.ns = Collection(
+                last, first, *(Collection(name, last, first) for name in names)
+            )
+            if not sort_collections:
+                module.ns.sort_collections = False
+            namespace = Collection.from_module(module)
+            stdout, stderr = run(
+                f"--list -F {list_format}", Program(namespace=namespace)
+            )
+            assert not stderr
+            expected = sorted(names) if sort_collections else names
+            if list_format == "json":
+                listing = json.loads(stdout)
+                assert [x["name"] for x in listing["collections"]] == expected
+                task_names = [x["name"] for x in listing["tasks"]]
+                assert task_names == ["first", "last"]
+            else:
+                positions = [stdout.index(f"\n  {name}") for name in expected]
+                assert positions == sorted(positions)
+                assert stdout.index("\n  first") < stdout.index("\n  last")
 
         def _listing(self, lines):
             joined = "\n".join("  " + x for x in lines)

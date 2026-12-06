@@ -203,6 +203,15 @@ Result::
         sphinx.build
         sphinx.clean
 
+By default, ``invoke --list`` sorts subcollections alphabetically. To list
+them in the order you added them, set this attribute on their parent::
+
+    ns.sort_collections = False
+
+This applies to the flat, nested, and JSON list formats. Tasks within each
+collection still appear alphabetically. Set the attribute on a child
+collection as well if you want its own subcollections listed in insertion order.
+
 
 Importing modules as collections
 ================================
