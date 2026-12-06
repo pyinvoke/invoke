@@ -2,6 +2,7 @@ import json
 import os
 import sys
 from io import BytesIO
+from operator import itemgetter
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import ANY, Mock, patch
@@ -745,8 +746,8 @@ Options:
         def collection_listing_order(self, list_format, sort_collections):
             module = ModuleType("ordered_tasks")
             names = ["deploy", "provision", "build"]
-            first = Task(lambda c: None, name="first")
-            last = Task(lambda c: None, name="last")
+            first = Task(Mock(), name="first")
+            last = Task(Mock(), name="last")
             module.ns = Collection(
                 last, first, *(Collection(name, last, first) for name in names)
             )
@@ -760,12 +761,18 @@ Options:
             expected = sorted(names) if sort_collections else names
             if list_format == "json":
                 listing = json.loads(stdout)
-                assert [x["name"] for x in listing["collections"]] == expected
-                task_names = [x["name"] for x in listing["tasks"]]
+                names_in_order = list(
+                    map(itemgetter("name"), listing["collections"])
+                )
+                assert names_in_order == expected
+                task_names = list(map(itemgetter("name"), listing["tasks"]))
                 assert task_names == ["first", "last"]
             else:
-                positions = [stdout.index(f"\n  {name}") for name in expected]
-                assert positions == sorted(positions)
+                previous = -1
+                for name in expected:
+                    position = stdout.index(f"\n  {name}")
+                    assert position > previous
+                    previous = position
                 assert stdout.index("\n  first") < stdout.index("\n  last")
 
         def _listing(self, lines):
