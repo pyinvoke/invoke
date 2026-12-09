@@ -6,6 +6,25 @@ This document presents a whirlwind tour of Invoke's feature set. Please see the
 links throughout for detailed conceptual & API docs. For installation help, see
 the project's `installation page <https://www.pyinvoke.org/installing.html>`_.
 
+Using an existing project's tasks
+=================================
+
+From a trusted project's checkout, run ``invoke --list`` to see available
+tasks and ``invoke --help setup`` to see the options for the ``setup`` task.
+
+If you run ``invoke setup``, Invoke looks for a collection named ``tasks``
+by default, usually a ``tasks.py`` file or a ``tasks/`` package. If the module
+isn't already importable, Invoke searches from the current directory upward.
+It then runs the ``setup`` task from the loaded collection. Projects can
+configure a different collection; see :doc:`concepts/loading`.
+
+To preview shell commands routed through Invoke, use ``invoke --dry setup``.
+This prints those commands instead of starting their subprocesses, but a
+task can override dry mode for a command with ``c.run(..., dry=False)``. Task
+Python code still runs, so dry mode doesn't prevent direct file writes or
+subprocesses started outside Invoke's runner.
+
+
 .. _defining-and-running-task-functions:
 
 Defining and running task functions

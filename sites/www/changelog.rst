@@ -2,6 +2,8 @@
 Changelog
 =========
 
+- :support:`1020` Explain how to inspect and preview tasks in existing Invoke
+  projects. Thanks to `@paddymul` for the request and `@DRDictar` for the patch.
 - :release:`3.0.3 <2026-04-07>`
 - :support:`- backported` Reverted the `@task
   <invoke.tasks.task>` return value type hint change; it actually just makes
