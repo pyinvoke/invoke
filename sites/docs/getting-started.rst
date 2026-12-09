@@ -19,7 +19,8 @@ It then runs the ``setup`` task from the loaded collection. Projects can
 configure a different collection; see :doc:`concepts/loading`.
 
 To preview shell commands routed through Invoke, use ``invoke --dry setup``.
-This prints those commands instead of starting their subprocesses. Task
+This prints those commands instead of starting their subprocesses, but a
+task can override dry mode for a command with ``c.run(..., dry=False)``. Task
 Python code still runs, so dry mode doesn't prevent direct file writes or
 subprocesses started outside Invoke's runner.
 
