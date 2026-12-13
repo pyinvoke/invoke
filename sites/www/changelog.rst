@@ -2,6 +2,8 @@
 Changelog
 =========
 
+- :support:`-` Correct the documented default shell for local Unix commands
+  and explain how to select another shell when Bash is unavailable.
 - :release:`3.0.3 <2026-04-07>`
 - :support:`- backported` Reverted the `@task
   <invoke.tasks.task>` return value type hint change; it actually just makes

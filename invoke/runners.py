@@ -343,8 +343,11 @@ class Runner:
             Default: ``False``.
 
         :param str shell:
-            Which shell binary to use. Default: ``/bin/bash`` (on Unix;
-            ``COMSPEC`` or ``cmd.exe`` on Windows.)
+            Which shell binary to use. For local commands on Unix, the
+            default is ``bash``, looked up on ``PATH``. If Bash is not
+            installed, set ``run.shell`` (or pass ``shell``) to an available
+            shell (for example, ``/bin/sh`` for POSIX-compatible commands).
+            On Windows, the default is ``COMSPEC`` or ``cmd.exe``.
 
         :param timeout:
             Cause the runner to submit an interrupt to the subprocess and raise
