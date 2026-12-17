@@ -618,6 +618,27 @@ class Collection_:
                 coll.add_collection(module_a)
                 assert set(coll.task_names.keys()) == {"module_a.a_task"}
 
+            def nested_inheritance_transforms_aliases_and_default(self):
+                @task(aliases=["my_alias"])
+                def my_task(c):
+                    pass
+
+                @task(default=True)
+                def top_task(c):
+                    pass
+
+                inner = Collection("inner_coll", my_task)
+                sub = Collection("sub_coll", inner, top_task)
+                root = Collection(auto_dash_names=False)
+                root.add_collection(sub)
+                assert sub.auto_dash_names is False
+                assert inner.auto_dash_names is False
+                assert sub.name == "sub_coll"
+                assert sub.default == "top_task"
+                assert "my_task" in inner.tasks
+                assert "my_alias" in inner.tasks
+                assert "inner_coll" in sub.collections
+
         def allows_flaglike_access_via_flags(self):
             assert "--text" in self.context.flags
 
