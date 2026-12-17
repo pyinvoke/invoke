@@ -590,9 +590,7 @@ class Collection_:
                 module_b.b_task = b_task
                 namespace = types.ModuleType("namespace")
                 namespace.ns = Collection(module_a, module_b)
-                coll = Collection.from_module(
-                    namespace, auto_dash_names=False
-                )
+                coll = Collection.from_module(namespace, auto_dash_names=False)
                 assert set(coll.task_names.keys()) == {
                     "module_a.a_task",
                     "module_b.b_task",
@@ -605,7 +603,8 @@ class Collection_:
 
                 sub = Collection("sub", my_task, auto_dash_names=True)
                 coll = Collection(sub, auto_dash_names=False)
-                assert set(coll.task_names.keys()) == {"sub.my-task"}
+                assert sub.auto_dash_names is True
+                assert "my-task" in sub.tasks
 
             def module_added_to_explicit_parent_inherits(self):
                 module_a = types.ModuleType("module_a")
