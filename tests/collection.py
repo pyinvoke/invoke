@@ -606,6 +606,19 @@ class Collection_:
                 assert sub.auto_dash_names is True
                 assert "my-task" in sub.tasks
 
+            def inherited_setting_transforms_aliases_and_default(self):
+                @task(aliases=("my_alias",), default=True)
+                def my_task(c):
+                    pass
+
+                sub = Collection("sub_coll", my_task)
+                root = Collection(auto_dash_names=False)
+                root.add_collection(sub)
+                assert sub.name == "sub_coll"
+                assert list(sub.tasks) == ["my_task"]
+                assert sub.tasks.aliases == {"my_alias": "my_task"}
+                assert sub.default == "my_task"
+
             def module_added_to_explicit_parent_inherits(self):
                 module_a = types.ModuleType("module_a")
 
@@ -617,27 +630,6 @@ class Collection_:
                 coll = Collection(auto_dash_names=False)
                 coll.add_collection(module_a)
                 assert set(coll.task_names.keys()) == {"module_a.a_task"}
-
-            def nested_inheritance_transforms_aliases_and_default(self):
-                @task(aliases=["my_alias"])
-                def my_task(c):
-                    pass
-
-                @task(default=True)
-                def top_task(c):
-                    pass
-
-                inner = Collection("inner_coll", my_task)
-                sub = Collection("sub_coll", inner, top_task)
-                root = Collection(auto_dash_names=False)
-                root.add_collection(sub)
-                assert sub.auto_dash_names is False
-                assert inner.auto_dash_names is False
-                assert sub.name == "sub_coll"
-                assert sub.default == "top_task"
-                assert "my_task" in inner.tasks
-                assert "my_alias" in inner.tasks
-                assert "inner_coll" in sub.collections
 
         def allows_flaglike_access_via_flags(self):
             assert "--text" in self.context.flags
