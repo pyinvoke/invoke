@@ -602,7 +602,7 @@ class Collection_:
                     pass
 
                 sub = Collection("sub", my_task, auto_dash_names=True)
-                coll = Collection(sub, auto_dash_names=False)
+                Collection(sub, auto_dash_names=False)
                 assert sub.auto_dash_names is True
                 assert "my-task" in sub.tasks
 
