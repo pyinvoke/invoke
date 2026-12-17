@@ -99,6 +99,7 @@ class Collection:
         # Specific kwargs if applicable
         self.loaded_from = kwargs.pop("loaded_from", None)
         self.auto_dash_names = kwargs.pop("auto_dash_names", None)
+        self._auto_dash_names_explicit = self.auto_dash_names is not None
         # splat-kwargs version of default value (auto_dash_names=True)
         if self.auto_dash_names is None:
             self.auto_dash_names = True
@@ -224,6 +225,9 @@ class Collection:
                 if config:
                     merge_dicts(obj_config, config)
                 ret._configuration = obj_config
+                if auto_dash_names is not None:
+                    for subcoll in ret.collections.values():
+                        subcoll._inherit_auto_dash_names(auto_dash_names)
                 return ret
         # Failing that, make our own collection from the module's tasks.
         tasks = filter(lambda x: isinstance(x, Task), vars(module).values())
@@ -307,7 +311,16 @@ class Collection:
         """
         # Handle module-as-collection
         if isinstance(coll, ModuleType):
-            coll = Collection.from_module(coll)
+            coll = Collection.from_module(
+                coll,
+                auto_dash_names=(
+                    self.auto_dash_names
+                    if self._auto_dash_names_explicit
+                    else None
+                ),
+            )
+        elif self._auto_dash_names_explicit:
+            coll._inherit_auto_dash_names(self.auto_dash_names)
         # Ensure we have a name, or die trying
         name = name or coll.name
         if not name:
@@ -322,6 +335,28 @@ class Collection:
         if default:
             self._check_default_collision(name)
             self.default = name
+
+    def _inherit_auto_dash_names(self, auto_dash_names: bool) -> None:
+        if self._auto_dash_names_explicit:
+            return
+        if self.auto_dash_names != auto_dash_names:
+            self.auto_dash_names = auto_dash_names
+            for attr in ("tasks", "collections"):
+                lexicon = getattr(self, attr)
+                transformed = Lexicon()
+                for name, obj in lexicon.items():
+                    transformed[self.transform(name)] = obj
+                for alias, name in lexicon.aliases.items():
+                    transformed.alias(
+                        self.transform(alias), to=self.transform(name)
+                    )
+                setattr(self, attr, transformed)
+            if self.default:
+                self.default = self.transform(self.default)
+            if self.name:
+                self.name = self.transform(self.name)
+        for subcoll in self.collections.values():
+            subcoll._inherit_auto_dash_names(auto_dash_names)
 
     def _check_default_collision(self, name: str) -> None:
         if self.default:
