@@ -6,6 +6,25 @@ This document presents a whirlwind tour of Invoke's feature set. Please see the
 links throughout for detailed conceptual & API docs. For installation help, see
 the project's `installation page <https://www.pyinvoke.org/installing.html>`_.
 
+Running a command from Python
+=============================
+
+If you just want to run a local shell command from a Python script or an
+interactive session, you can use ``invoke.run`` without creating a
+``tasks.py`` file::
+
+    >>> from invoke import run
+    >>> result = run("echo hello", hide=True)
+    >>> result.stdout.strip()
+    'hello'
+    >>> result.ok
+    True
+
+``hide=True`` keeps the command's output off the terminal while still
+capturing it in the returned `.Result`. The helper creates a new `.Context`
+for each call. To reuse a context across commands, call its
+`~.Context.run` method directly.
+
 .. _defining-and-running-task-functions:
 
 Defining and running task functions
