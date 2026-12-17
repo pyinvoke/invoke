@@ -1,4 +1,5 @@
 import operator
+import types
 from functools import reduce
 
 from pytest import raises
@@ -571,6 +572,64 @@ class Collection_:
                 # NOTE: underscores, not dashes
                 expected = {"my_task", "inner_coll.inner_task"}
                 assert {x.name for x in coll.to_contexts()} == expected
+
+            def explicit_namespace_subcollections_inherit(self):
+                module_a = types.ModuleType("module_a")
+
+                @task
+                def a_task(c):
+                    pass
+
+                module_a.a_task = a_task
+                module_b = types.ModuleType("module_b")
+
+                @task
+                def b_task(c):
+                    pass
+
+                module_b.b_task = b_task
+                namespace = types.ModuleType("namespace")
+                namespace.ns = Collection(module_a, module_b)
+                coll = Collection.from_module(namespace, auto_dash_names=False)
+                assert set(coll.task_names.keys()) == {
+                    "module_a.a_task",
+                    "module_b.b_task",
+                }
+
+            def explicit_subcollection_setting_wins(self):
+                @task
+                def my_task(c):
+                    pass
+
+                sub = Collection("sub", my_task, auto_dash_names=True)
+                Collection(sub, auto_dash_names=False)
+                assert sub.auto_dash_names is True
+                assert "my-task" in sub.tasks
+
+            def inherited_setting_transforms_aliases_and_default(self):
+                @task(aliases=("my_alias",), default=True)
+                def my_task(c):
+                    pass
+
+                sub = Collection("sub_coll", my_task)
+                root = Collection(auto_dash_names=False)
+                root.add_collection(sub)
+                assert sub.name == "sub_coll"
+                assert list(sub.tasks) == ["my_task"]
+                assert sub.tasks.aliases == {"my_alias": "my_task"}
+                assert sub.default == "my_task"
+
+            def module_added_to_explicit_parent_inherits(self):
+                module_a = types.ModuleType("module_a")
+
+                @task
+                def a_task(c):
+                    pass
+
+                module_a.a_task = a_task
+                coll = Collection(auto_dash_names=False)
+                coll.add_collection(module_a)
+                assert set(coll.task_names.keys()) == {"module_a.a_task"}
 
         def allows_flaglike_access_via_flags(self):
             assert "--text" in self.context.flags
