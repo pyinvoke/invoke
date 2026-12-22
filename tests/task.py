@@ -1,7 +1,8 @@
+from textwrap import dedent
 from unittest.mock import Mock
 
 from _util import support
-from pytest import raises, skip
+from pytest import importorskip, raises, skip
 
 from invoke import Call, Collection, Config, Context, Task, task
 from invoke import FilesystemLoader as Loader
@@ -171,6 +172,131 @@ class task_:
             @task(whatever="man")
             def mytask(c):
                 pass
+
+    class typing:
+        def _run_mypy(self, tmp_path, source):
+            mypy_api = importorskip("mypy.api")
+            target = tmp_path / "sample.py"
+            target.write_text(dedent(source))
+            config = tmp_path / "mypy.ini"
+            config.write_text("[mypy]\n")
+            cache_dir = tmp_path / "mypy_cache"
+            return mypy_api.run(
+                [
+                    "--config-file",
+                    str(config),
+                    "--follow-imports=silent",
+                    "--cache-dir",
+                    str(cache_dir),
+                    str(target),
+                ]
+            )
+
+        def preserves_task_and_callable_types(self, tmp_path):
+            stdout, stderr, exit_code = self._run_mypy(
+                tmp_path,
+                """
+                from typing import Any, List, Optional, TypeVar
+                from invoke import Collection, Context, Task, call, task
+
+                T = TypeVar("T")
+
+                @task
+                def install(
+                    context: Context,
+                    hooks: Optional[List[str]] = None,
+                ) -> None:
+                    pass
+
+                @task
+                def setup(context: Context) -> None:
+                    install(context)
+                    install(context, hooks=["pre-commit"])
+
+                @task()
+                def foo(c: Context) -> int:
+                    return 1
+
+                @task(aliases=("b",), help=install.help)
+                def bar(c: Context) -> bool:
+                    return True
+
+                @task(install, foo)
+                def baz(c: Context) -> None:
+                    pass
+
+                @task(pre=[install, call(foo)], post=[bar])
+                def qux(c: Context) -> None:
+                    pass
+
+                @task(call(foo))
+                def quux(c: Context) -> None:
+                    pass
+
+                class SubTask(Task):
+                    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+                        return super().__call__(*args, **kwargs)
+
+                class SubTaskAny(Task[Any]):
+                    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+                        return super().__call__(*args, **kwargs)
+
+                class SubTaskGeneric(Task[T]):
+                    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+                        return super().__call__(*args, **kwargs)
+
+                @task(klass=SubTask)
+                def custom(c: Context) -> None:
+                    pass
+
+                def plain(c: Context) -> None:
+                    pass
+
+                explicit_base: Task[Any] = task(plain, klass=Task)
+
+                Collection().add_task(install)
+                Collection().add_task(foo)
+                Collection().add_task(bar)
+                Collection().add_task(baz)
+                Collection().add_task(qux)
+                Collection().add_task(quux)
+                Collection().add_task(custom)
+                Collection().add_task(explicit_base)
+                count: int = foo(Context())
+                if bar(Context()):
+                    pass
+                st: SubTask = custom
+                """,
+            )
+            assert exit_code == 0, f"{stdout}\n{stderr}"
+
+        def rejects_invalid_task_calls_in_typechecker(self, tmp_path):
+            stdout, stderr, exit_code = self._run_mypy(
+                tmp_path,
+                """
+                from invoke import Context, call, task
+
+                @task
+                def foo(c: Context) -> int:
+                    return 1
+
+                bad_ret: str = foo(Context())
+
+                @task(pre=foo)
+                def bad_pre(c: Context) -> None:
+                    pass
+
+                @task(post=call(foo))
+                def bad_post(c: Context) -> None:
+                    pass
+                """,
+            )
+            assert exit_code != 0
+            assert "assignment" in stdout or "Incompatible types" in stdout
+            assert (
+                stdout.count("call-overload") >= 2
+                or stdout.count("No overload variant") >= 2
+            )
 
 
 class Task_:
