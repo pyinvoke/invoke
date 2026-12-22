@@ -898,10 +898,13 @@ class Config(DataProxy):
                 break
             # Typically means 'no such file', so just note & skip past.
             except IOError as e:
-                if e.errno == 2:
+                if e.errno == 2 and not absolute:
                     err = "Didn't see any {}, skipping."
                     debug(err.format(filepath))
                 else:
+                    # An explicitly specified (runtime) config file that
+                    # does not exist is almost certainly a typo; surface
+                    # it instead of silently loading nothing.
                     raise
         # Still None -> no suffixed paths were found, record this fact
         if getattr(self, path) is None:
