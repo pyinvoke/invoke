@@ -176,6 +176,10 @@ class task_:
     class typing:
         def _run_mypy(self, tmp_path, source):
             mypy_api = importorskip("mypy.api")
+            try:
+                import mypy.fastparse  # noqa: F401
+            except (ImportError, SystemExit):
+                skip("installed mypy does not support this Python version")
             target = tmp_path / "sample.py"
             target.write_text(dedent(source))
             config = tmp_path / "mypy.ini"
