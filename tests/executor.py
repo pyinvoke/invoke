@@ -328,6 +328,15 @@ bar
         def prints_return_value_to_stdout_when_on_and_in_collection(self):
             expect("-c autoprint sub.yup", out="It's alive!\n")
 
+        def prints_each_yielded_value_on_its_own_line(self):
+            expect("-c autoprint numbers", out="0\n1\n2\n")
+
+        def prints_nothing_for_an_empty_generator(self):
+            expect("-c autoprint numbers --count=0", out="")
+
+        def prints_a_list_as_one_value(self):
+            expect("-c autoprint values", out="[1, 2]\n")
+
         def does_not_fire_on_pre_tasks(self):
             expect("-c autoprint pre-check", out="")
 

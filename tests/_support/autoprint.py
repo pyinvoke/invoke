@@ -12,6 +12,16 @@ def yup(c):
     return "It's alive!"
 
 
+@task(autoprint=True)
+def numbers(c, count=3):
+    yield from range(count)
+
+
+@task(autoprint=True)
+def values(c):
+    return [1, 2]
+
+
 @task(pre=[yup])
 def pre_check(c):
     pass
@@ -23,4 +33,4 @@ def post_check(c):
 
 
 sub = Collection("sub", yup)
-ns = Collection(nope, yup, pre_check, post_check, sub)
+ns = Collection(nope, yup, numbers, values, pre_check, post_check, sub)

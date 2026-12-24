@@ -430,6 +430,27 @@ Execution::
     $ inv hello
     Hello, world!
 
+Printing return values
+----------------------
+
+Set ``autoprint=True`` to print a task's return value when you invoke it
+directly. If the task returns a generator, Invoke prints each item as the
+generator yields it::
+
+    @task(autoprint=True)
+    def hosts(c):
+        yield "web"
+        yield "db"
+
+Running this task prints two lines::
+
+    $ inv hosts
+    web
+    db
+
+An empty generator prints nothing. Other return values, including lists,
+are printed as a single value.
+
 .. _pre-post-tasks:
 
 Pre- and post-tasks

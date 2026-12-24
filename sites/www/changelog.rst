@@ -2,6 +2,9 @@
 Changelog
 =========
 
+- :feature:`992` Tasks with ``autoprint=True`` now print each value yielded by
+  a generator on its own line. Thanks to anarcat for the suggestion and
+  liekkas03 for the patch.
 - :release:`3.0.3 <2026-04-07>`
 - :support:`- backported` Reverted the `@task
   <invoke.tasks.task>` return value type hint change; it actually just makes
