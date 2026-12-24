@@ -1,3 +1,4 @@
+from types import GeneratorType
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 from .config import Config
@@ -89,7 +90,8 @@ class Executor:
                 instead, if defined.
 
         :returns:
-            A dict mapping task objects to their return values.
+            A dict mapping task objects to their return values. Printing a
+            generator with ``autoprint`` consumes it.
 
             This dict may include pre- and post-tasks if any were executed. For
             example, in a collection with a ``build`` task depending on another
@@ -97,6 +99,8 @@ class Executor:
             with two keys, one for ``build`` and one for ``setup``.
 
         .. versionadded:: 1.0
+        .. versionchanged:: 3.1
+            Autoprint prints each value yielded by a generator.
         """
         # Normalize input
         debug("Examining top level tasks {!r}".format([x for x in tasks]))
@@ -142,7 +146,11 @@ class Executor:
             args = (context, *call.args)
             result = call.task(*args, **call.kwargs)
             if autoprint:
-                print(result)
+                if isinstance(result, GeneratorType):
+                    for item in result:
+                        print(item)
+                else:
+                    print(result)
             # TODO: handle the non-dedupe case / the same-task-different-args
             # case, wherein one task obj maps to >1 result.
             results[call.task] = result

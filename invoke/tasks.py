@@ -329,6 +329,7 @@ def task(*args: Any, **kwargs: Any) -> Callable:
       the wrapped task whenever it is executed.
     * ``autoprint``: Boolean determining whether to automatically print this
       task's return value to standard output when invoked directly via the CLI.
+      If the task returns a generator, each item is printed on its own line.
       Defaults to False.
     * ``klass``: Class to instantiate/return. Defaults to `.Task`.
 
@@ -339,6 +340,8 @@ def task(*args: Any, **kwargs: Any) -> Callable:
     .. versionadded:: 1.0
     .. versionchanged:: 1.1
         Added the ``klass`` keyword argument.
+    .. versionchanged:: 3.1
+        ``autoprint`` now consumes generators and prints each yielded value.
     """
     klass: Type[Task] = kwargs.pop("klass", Task)
     # @task -- no options were (probably) given.
