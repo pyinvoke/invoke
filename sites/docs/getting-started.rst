@@ -35,6 +35,43 @@ You can then execute that new task by telling Invoke's command line runner,
 The function body can be any Python you want -- anything at all.
 
 
+Aborting a task
+===============
+
+If your task needs to report a failure and stop execution, raise
+`~invoke.exceptions.Exit` with an error message. A normal ``return`` only
+ends the current task, while an uncaught `~invoke.exceptions.Exit` stops
+the entire invocation without displaying a Python traceback::
+
+    from invoke import Exit, task
+
+    @task
+    def report(c):
+        print("Checks complete!")
+
+    @task(post=[report])
+    def check(c):
+        raise Exit("Checks failed!")
+
+    @task
+    def build(c):
+        print("Building!")
+
+Running both tasks results in just the error message::
+
+    $ invoke check build
+    Checks failed!
+
+The message is printed to standard error and Invoke exits with status code
+1. Neither the post-task ``report`` nor the subsequent task ``build`` runs.
+To use a different exit status, supply a ``code`` argument, e.g.
+``raise Exit("Checks failed!", code=2)``.
+
+Alternatively, import ``sys`` and use ``sys.exit("Checks failed!")`` in
+your task. This has the same effect on the command line; however,
+`~invoke.exceptions.Exit` is an ordinary exception that other Python code
+can catch without intercepting `SystemExit`.
+
 Task parameters
 ===============
 

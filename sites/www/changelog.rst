@@ -2,6 +2,8 @@
 Changelog
 =========
 
+- :support:`481` Document how to abort a task cleanly without a traceback or
+  running subsequent tasks. Thanks to Paul Moore for the suggestion.
 - :release:`3.0.3 <2026-04-07>`
 - :support:`- backported` Reverted the `@task
   <invoke.tasks.task>` return value type hint change; it actually just makes
