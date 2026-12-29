@@ -75,5 +75,11 @@ class terminals:
             assert bytes_to_read(stream) == 1
             assert not fcntl.ioctl.called
 
-        def returns_1_on_windows(self):
-            skip()
+        @patch("invoke.terminals.WINDOWS", True)
+        @patch("invoke.terminals.fcntl")
+        def returns_1_on_windows(self, fcntl):
+            # Would-otherwise-trigger-fcntl properties, but note we patched
+            # WINDOWS==True above.
+            stream = Mock(isatty=lambda: True, fileno=lambda: 17)  # arbitrary
+            assert bytes_to_read(stream) == 1
+            assert not fcntl.ioctl.called
