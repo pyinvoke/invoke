@@ -1015,6 +1015,20 @@ Valid real attributes: ['clear', 'clone', 'env_prefix', 'file_prefix', 'from_dat
                 err = "{} not found in {} even once!"
                 assert False, err.format(my_call, calls)
 
+        def preserves_user_deletions(self):
+            c = Config(
+                defaults={"foo": "bar", "nested": {"a": 1, "b": 2}},
+                lazy=True,
+            )
+            del c["foo"]
+            del c.nested["a"]
+            c2 = c.clone()
+            assert "foo" not in c2
+            assert "a" not in c2.nested
+            assert c2.nested.b == 2
+            assert c2._deletions == c._deletions
+            assert c2._deletions is not c._deletions
+
         def preserves_env_data(self):
             os.environ["INVOKE_FOO"] = "bar"
             c = Config(defaults={"foo": "notbar"})
