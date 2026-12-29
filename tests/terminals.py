@@ -51,6 +51,10 @@ class terminals:
             assert pty_size() == (80, 24)
 
     class bytes_to_read_:
+        def happy_path_returns_FIONREAD_result_when_stream_is_a_tty(self):
+            # The 'typical'/expected scenario of Unix + real interactive stdin
+            skip()
+
         @patch("invoke.terminals.fcntl")
         def returns_1_when_stream_lacks_fileno(self, fcntl):
             # A fileno() that exists but returns a non-int is a quick way
@@ -70,9 +74,6 @@ class terminals:
             stream = Mock(isatty=lambda: False, fileno=lambda: 17)  # arbitrary
             assert bytes_to_read(stream) == 1
             assert not fcntl.ioctl.called
-
-        def returns_FIONREAD_result_when_stream_is_a_tty(self):
-            skip()
 
         def returns_1_on_windows(self):
             skip()
