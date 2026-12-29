@@ -97,3 +97,22 @@ class terminals:
             stream = Mock(isatty=lambda: True, fileno=lambda: 17)  # arbitrary
             assert bytes_to_read(stream) == 1
             assert not fcntl.ioctl.called
+
+        @patch("invoke.terminals.isatty")
+        def FIONREAD_should_not_buffer_overflow(
+            self, isatty, tmp_path
+        ) -> None:
+            # Regression test re: #1070 where Python 3.14+ could experience
+            # buffer overflow SystemErrors out of fcntl.ioctl() when we used a
+            # short, instead of int, sized buffer.
+
+            # Make underlying code think our temp file is a tty; we just want
+            # to transit ioctl() for really reals.
+
+            isatty.return_value = True
+            temp_file = tmp_path / "myfile.txt"
+            temp_file.write_text("doesn't really matter, apparently?")
+            with temp_file.open() as fd:
+                # When bug present, this explodes with SystemError("buffer
+                # overflow")
+                assert bytes_to_read(fd) == 34
