@@ -2,7 +2,7 @@ import fcntl
 import termios
 from unittest.mock import Mock, patch
 
-from pytest import mark, skip
+from pytest import mark
 
 from invoke.terminals import WINDOWS, bytes_to_read, pty_size
 
@@ -51,9 +51,23 @@ class terminals:
             assert pty_size() == (80, 24)
 
     class bytes_to_read_:
-        def happy_path_returns_FIONREAD_result_when_stream_is_a_tty(self):
-            # The 'typical'/expected scenario of Unix + real interactive stdin
-            skip()
+        @patch("invoke.terminals.fcntl")
+        def happy_path_returns_FIONREAD_result_when_stream_is_a_tty(
+            self, fcntl
+        ):
+            # The 'typical'/expected scenario of Unix + (seemingly) real
+            # interactive stdin
+            stream = Mock(isatty=lambda: True, fileno=lambda: 17)
+            # 1234, packed as an integer using struct, is this bytestring.
+            fcntl.ioctl.return_value = b"\xd2\x04\x00\x00"
+            assert bytes_to_read(stream) == 1234
+            # Expect use of int-sized buffer
+            # TODO: are there any supported platforms where `int` /is not/ 4
+            # bytes? if so, just accept the tautologicalness and use calcsize
+            # here too, I guess...
+            fcntl.ioctl.assert_called_once_with(
+                stream, termios.FIONREAD, b"\x00\x00\x00\x00"
+            )
 
         @patch("invoke.terminals.fcntl")
         def returns_1_when_stream_lacks_fileno(self, fcntl):
