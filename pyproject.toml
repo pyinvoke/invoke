@@ -74,7 +74,7 @@ dev = [
   "pytest-cov>=4",
   # Formatting
   "flake8~=7.3.0",
-  "black>=23.3.0",
+  "black~=23.3.0",
   # Packaging
   "setuptools>56",
   # Debuggery
