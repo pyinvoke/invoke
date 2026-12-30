@@ -40,7 +40,7 @@ from invoke import (
     WatcherError,
 )
 from invoke.runners import default_encoding
-from invoke.terminals import WINDOWS
+from invoke.terminals import READ_BYTES_FORMAT, WINDOWS
 
 
 class _RaisingWatcher(StreamWatcher):
@@ -1226,7 +1226,7 @@ stderr 25
                 # This works since each mocked attr will still be its own mock
                 # object with a distinct 'is' identity.
                 if cmd is termios.FIONREAD:
-                    return struct.pack("h", len(stdin_data))
+                    return struct.pack(READ_BYTES_FORMAT, len(stdin_data))
 
             ioctl.side_effect = fake_ioctl
             # Set up our runner as one w/ mocked stdin writing (simplest way to

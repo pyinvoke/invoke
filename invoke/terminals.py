@@ -7,15 +7,14 @@ This is its own module to abstract away what would otherwise be distracting
 logic-flow interruptions.
 """
 
-from contextlib import contextmanager
-from typing import Generator, IO, Optional, Tuple
 import os
 import select
 import sys
+from contextlib import contextmanager
+from typing import IO, Generator, Optional, Tuple
 
 # TODO: move in here? They're currently platform-agnostic...
 from .util import has_fileno, isatty
-
 
 WINDOWS = sys.platform == "win32"
 """
@@ -31,13 +30,13 @@ setups (vanilla Python, ActiveState etc) here.
 if sys.platform == "win32":
     import msvcrt
     from ctypes import (
+        POINTER,
         Structure,
+        byref,
         c_ushort,
         windll,
-        POINTER,
-        byref,
     )
-    from ctypes.wintypes import HANDLE, _COORD, _SMALL_RECT
+    from ctypes.wintypes import _COORD, _SMALL_RECT, HANDLE
 else:
     import fcntl
     import struct
@@ -224,6 +223,11 @@ def ready_for_reading(input_: IO) -> bool:
         return bool(reads and reads[0] is input_)
 
 
+# For use in struct.pack/unpack, see stdlib docs:
+# https://docs.python.org/3/library/struct.html#format-characters
+READ_BYTES_FORMAT = "i"
+
+
 def bytes_to_read(input_: IO) -> int:
     """
     Query stream ``input_`` to see how many bytes may be readable.
@@ -243,6 +247,20 @@ def bytes_to_read(input_: IO) -> int:
     # it's not a tty but has a fileno, or vice versa; neither is typically
     # going to work re: ioctl().
     if not WINDOWS and isatty(input_) and has_fileno(input_):
-        fionread = fcntl.ioctl(input_, termios.FIONREAD, b"  ")
-        return int(struct.unpack("h", fionread)[0])
+        # FIONREAD, on most Unix platforms, equates to "how many bytes you got
+        # for me in that input buffer?":
+        # https://www.man7.org/linux/man-pages/man2/FIONREAD.2const.html
+        # And it returns a regular old C `int`, which - per our
+        # new READ_BYTES_FORMAT and the docs its comment links to - is "i" in
+        # struct parlance.
+        # NOTE: Previous versions of Invoke were using a 2-byte `short`, aka
+        # "h", for reasons nobody seems to recall, but that only happened to
+        # work via circumstance, and Python 3.14 modified the underlying
+        # implementation to fix a security bug.
+        # Thus, we now just use calcsize() to build a correctly-sized
+        # byte-buffer (which is, typically, 4 bytes large).
+        fionread = fcntl.ioctl(
+            input_, termios.FIONREAD, bytes(struct.calcsize(READ_BYTES_FORMAT))
+        )
+        return int(struct.unpack(READ_BYTES_FORMAT, fionread)[0])
     return 1

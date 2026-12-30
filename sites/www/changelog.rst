@@ -4,6 +4,16 @@ Changelog
 
 - :support:`481` Document how to abort a task cleanly without a traceback or
   running subsequent tasks. Thanks to Paul Moore for the suggestion.
+- :release:`3.0.4 <2026-12-29>`
+- :bug:`1070` (based on work from :issue:`1053`, with side discussions/patches
+  also in :issue:`1074`, :issue:`1077`) Use correctly sized `fnctl.ioctl`
+  argument buffer when asking input streams how many bytes are ready to read;
+  this fixes crashes for many users on Python 3.14+, as well as a smaller
+  corner case under previous versions.
+
+  Thanks to all the folks who submitted reports, discussion, test cases, and
+  patches, and especially to Bradley Stuart Kirton whose PR formed the basis of
+  the final fix.
 - :release:`3.0.3 <2026-04-07>`
 - :support:`- backported` Reverted the `@task
   <invoke.tasks.task>` return value type hint change; it actually just makes

@@ -1,10 +1,10 @@
 import fcntl
 import termios
-
 from unittest.mock import Mock, patch
-from pytest import skip, mark
 
-from invoke.terminals import pty_size, bytes_to_read, WINDOWS
+from pytest import mark
+
+from invoke.terminals import WINDOWS, bytes_to_read, pty_size
 
 # Skip on Windows CI, it may blow up on one of these tests
 pytestmark = mark.skipif(
@@ -52,6 +52,24 @@ class terminals:
 
     class bytes_to_read_:
         @patch("invoke.terminals.fcntl")
+        def happy_path_returns_FIONREAD_result_when_stream_is_a_tty(
+            self, fcntl
+        ):
+            # The 'typical'/expected scenario of Unix + (seemingly) real
+            # interactive stdin
+            stream = Mock(isatty=lambda: True, fileno=lambda: 17)
+            # 1234, packed as an integer using struct, is this bytestring.
+            fcntl.ioctl.return_value = b"\xd2\x04\x00\x00"
+            assert bytes_to_read(stream) == 1234
+            # Expect use of int-sized buffer
+            # TODO: are there any supported platforms where `int` /is not/ 4
+            # bytes? if so, just accept the tautologicalness and use calcsize
+            # here too, I guess...
+            fcntl.ioctl.assert_called_once_with(
+                stream, termios.FIONREAD, b"\x00\x00\x00\x00"
+            )
+
+        @patch("invoke.terminals.fcntl")
         def returns_1_when_stream_lacks_fileno(self, fcntl):
             # A fileno() that exists but returns a non-int is a quick way
             # to fail util.has_fileno().
@@ -71,8 +89,30 @@ class terminals:
             assert bytes_to_read(stream) == 1
             assert not fcntl.ioctl.called
 
-        def returns_FIONREAD_result_when_stream_is_a_tty(self):
-            skip()
+        @patch("invoke.terminals.WINDOWS", True)
+        @patch("invoke.terminals.fcntl")
+        def returns_1_on_windows(self, fcntl):
+            # Would-otherwise-trigger-fcntl properties, but note we patched
+            # WINDOWS==True above.
+            stream = Mock(isatty=lambda: True, fileno=lambda: 17)  # arbitrary
+            assert bytes_to_read(stream) == 1
+            assert not fcntl.ioctl.called
 
-        def returns_1_on_windows(self):
-            skip()
+        @patch("invoke.terminals.isatty")
+        def FIONREAD_should_not_buffer_overflow(
+            self, isatty, tmp_path
+        ) -> None:
+            # Regression test re: #1070 where Python 3.14+ could experience
+            # buffer overflow SystemErrors out of fcntl.ioctl() when we used a
+            # short, instead of int, sized buffer.
+
+            # Make underlying code think our temp file is a tty; we just want
+            # to transit ioctl() for really reals.
+
+            isatty.return_value = True
+            temp_file = tmp_path / "myfile.txt"
+            temp_file.write_text("doesn't really matter, apparently?")
+            with temp_file.open() as fd:
+                # When bug present, this explodes with SystemError("buffer
+                # overflow")
+                assert bytes_to_read(fd) == 34

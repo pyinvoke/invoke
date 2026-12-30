@@ -1,7 +1,7 @@
 [project]
 name = "invoke"
 requires-python = ">=3.9"
-version = "3.0.3"
+version = "3.0.4"
 description = "Pythonic task execution"
 readme = "README.rst"
 license = "BSD-2-Clause"
@@ -74,7 +74,7 @@ dev = [
   "pytest-cov>=4",
   # Formatting
   "flake8~=7.3.0",
-  "black>=23.3.0",
+  "black~=23.3.0",
   # Packaging
   "setuptools>56",
   # Debuggery
