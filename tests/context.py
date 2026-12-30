@@ -17,6 +17,7 @@ from invoke import (
     ResponseNotAccepted,
     Result,
     StreamWatcher,
+    UnexpectedExit,
 )
 
 local_path = "invoke.config.Local"
@@ -573,6 +574,25 @@ class MockContext_:
         )
         assert c.run("string").stdout == "yup"
         assert c.run("foobar").stdout == "bar"
+
+    @mark.parametrize("method", ["run", "sudo"])
+    def raises_on_failure_by_default(self, method):
+        result = Result(exited=1)
+        c = MockContext(**{method: {"oops": result}})
+        with raises(UnexpectedExit) as exc:
+            getattr(c, method)("oops")
+        assert exc.value.result is result
+        assert result.command == "oops"
+
+    @mark.parametrize("method", ["run", "sudo"])
+    def honors_warn_config_and_overrides(self, method):
+        c = MockContext(**{method: False})
+        run = getattr(c, method)
+        assert run("oops", warn=True).failed
+        c.config.run.warn = True
+        assert run("oops").failed
+        with raises(UnexpectedExit):
+            run("oops", warn=False)
 
     class boolean_result_shorthand:
         def as_singleton_args(self):
