@@ -361,12 +361,7 @@ class ParseMachine(StateMachine):
             msg = "Completing current flag {} before moving on"
             debug(msg.format(self.flag))
         # Barf if we needed a value and didn't get one
-        if (
-            self.flag
-            and self.flag.takes_value
-            and self.flag.raw_value is None
-            and not self.flag.optional
-        ):
+        if self.flag and self.waiting_for_flag_value and not self.flag.optional:
             err = "Flag {!r} needed value and was not given one!"
             self.error(err.format(self.flag))
         # Handle optional-value flags; at this point they were not given an

@@ -405,6 +405,12 @@ class Parser_:
         ) -> None:
             assert self._parse() == []
 
+        def requires_a_value_for_each_occurrence(self) -> None:
+            with raises(ParseError, match="needed value"):
+                self._parse("--mylist")
+            with raises(ParseError, match="needed value"):
+                self._parse("--mylist", "foo", "--mylist")
+
         def given_once_becomes_single_item_list(self) -> None:
             assert self._parse("--mylist", "foo") == ["foo"]
 
