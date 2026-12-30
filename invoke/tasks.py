@@ -21,6 +21,7 @@ from typing import (
     Type,
     TypeVar,
     Union,
+    overload,
 )
 
 from .context import Context
@@ -31,7 +32,9 @@ if TYPE_CHECKING:
 
     from .config import Config
 
-T = TypeVar("T", bound=Callable)
+T = TypeVar("T")
+TaskT = TypeVar("TaskT", bound="Task[Any]")
+_PrePost = Optional[Iterable[Union["Task[Any]", "Call", str]]]
 
 
 class Task(Generic[T]):
@@ -59,7 +62,7 @@ class Task(Generic[T]):
     # except a debug shell whose frame is exactly inside this class.
     def __init__(
         self,
-        body: Callable,
+        body: Callable[..., T],
         name: Optional[str] = None,
         aliases: Iterable[str] = (),
         positional: Optional[Iterable[str]] = None,
@@ -67,14 +70,14 @@ class Task(Generic[T]):
         default: bool = False,
         auto_shortflags: bool = True,
         help: Optional[Dict[str, Any]] = None,
-        pre: Optional[Union[List[str], str]] = None,
-        post: Optional[Union[List[str], str]] = None,
+        pre: _PrePost = None,
+        post: _PrePost = None,
         autoprint: bool = False,
         iterable: Optional[Iterable[str]] = None,
         incrementable: Optional[Iterable[str]] = None,
     ) -> None:
         # Real callable
-        self.body = body
+        self.body: Callable[..., Any] = body
         update_wrapper(self, self.body)
         # Copy a bunch of special properties from the body for the benefit of
         # Sphinx autodoc or other introspectors.
@@ -286,7 +289,65 @@ class Task(Generic[T]):
         return args
 
 
-def task(*args: Any, **kwargs: Any) -> Callable:
+@overload
+def task(  # type: ignore # noqa: E704
+    *args: Union["Task[Any]", "Call"],
+    name: Optional[str] = ...,
+    aliases: Iterable[str] = ...,
+    positional: Optional[Iterable[str]] = ...,
+    optional: Iterable[str] = ...,
+    default: bool = ...,
+    auto_shortflags: bool = ...,
+    help: Optional[Dict[str, Any]] = ...,
+    pre: _PrePost = ...,
+    post: _PrePost = ...,
+    autoprint: bool = ...,
+    iterable: Optional[Iterable[str]] = ...,
+    incrementable: Optional[Iterable[str]] = ...,
+) -> Callable[[Callable[..., T]], Task[T]]: ...
+
+
+@overload
+def task(  # type: ignore # noqa: E704
+    *args: Union["Task[Any]", "Call"],
+    klass: Type[TaskT],
+    **kwargs: Any,
+) -> Callable[[Callable[..., Any]], TaskT]: ...
+
+
+@overload
+def task(  # noqa: E704
+    body: Callable[..., T],
+    /,
+    *,
+    name: Optional[str] = ...,
+    aliases: Iterable[str] = ...,
+    positional: Optional[Iterable[str]] = ...,
+    optional: Iterable[str] = ...,
+    default: bool = ...,
+    auto_shortflags: bool = ...,
+    help: Optional[Dict[str, Any]] = ...,
+    pre: _PrePost = ...,
+    post: _PrePost = ...,
+    autoprint: bool = ...,
+    iterable: Optional[Iterable[str]] = ...,
+    incrementable: Optional[Iterable[str]] = ...,
+) -> Task[T]: ...
+
+
+@overload
+def task(  # noqa: E704
+    body: Callable[..., Any],
+    /,
+    *,
+    klass: Type[TaskT],
+    **kwargs: Any,
+) -> TaskT: ...
+
+
+def task(
+    *args: Any, **kwargs: Any
+) -> Union[Task[Any], Callable[[Callable[..., Any]], Task[Any]]]:
     """
     Marks wrapped callable object as a valid Invoke task.
 
@@ -340,7 +401,7 @@ def task(*args: Any, **kwargs: Any) -> Callable:
     .. versionchanged:: 1.1
         Added the ``klass`` keyword argument.
     """
-    klass: Type[Task] = kwargs.pop("klass", Task)
+    klass: Type[Task[Any]] = kwargs.pop("klass", Task)
     # @task -- no options were (probably) given.
     if len(args) == 1 and callable(args[0]) and not isinstance(args[0], Task):
         return klass(args[0], **kwargs)
@@ -352,7 +413,7 @@ def task(*args: Any, **kwargs: Any) -> Callable:
             )
         kwargs["pre"] = args
 
-    def inner(body: Callable) -> Task[T]:
+    def inner(body: Callable[..., Any]) -> Task[Any]:
         _task = klass(body, **kwargs)
         return _task
 
@@ -400,6 +461,9 @@ class Call:
         self.kwargs = kwargs or dict()
 
     # TODO: just how useful is this? feels like maybe overkill magic
+    if TYPE_CHECKING:
+        __iter__ = None
+
     def __getattr__(self, name: str) -> Any:
         return getattr(self.task, name)
 
