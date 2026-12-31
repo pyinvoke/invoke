@@ -1074,7 +1074,7 @@ Valid real attributes: ['clear', 'clone', 'env_prefix', 'file_prefix', 'from_dat
                     "oh": {"dear": {"god": object()}},
                     # And shallow-copy compound values
                     "shallow": {"objects": ["copy", "okay"]},
-                    # Will preserve refrences to the innermost dict, sadly. Not
+                    # Will preserve references to the innermost dict, sadly. Not
                     # much we can do without incurring deepcopy problems (or
                     # reimplementing it entirely)
                     "welp": {"cannot": ["have", {"everything": "we want"}]},
