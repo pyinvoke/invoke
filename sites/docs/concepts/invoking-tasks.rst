@@ -55,7 +55,19 @@ tasks affect the CLI, read onwards.
 
     Similarly, ``invoke mytask -e`` will turn on command echoing too, unless
     ``mytask`` has its own argument whose shortflag ends up set to ``-e`` (e.g.
-    ``def mytask(env)``).
+    ``def mytask(c, env)``).
+
+    The ``aliases`` argument to `@task <.task>` gives the task additional
+    names. Each name uses the same flags, derived from the task's function
+    signature. For example::
+
+        @task(aliases=('say',), positional=())
+        def greet(c, echo):
+            print(echo)
+
+    Both ``inv greet --echo Hello`` and ``inv say --echo Hello`` print
+    ``Hello``. To turn on command echoing as well, put the core flag before
+    the task name: ``inv --echo say --echo Hello``.
 
 
 .. _task-arguments:
