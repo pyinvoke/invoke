@@ -639,13 +639,12 @@ Valid real attributes: ['clear', 'clone', 'env_prefix', 'file_prefix', 'from_dat
             with pytest.raises(UnpicklableConfigMember, match=expected):
                 c.load_runtime(merge=False)
 
-        @patch("invoke.config.debug")
-        def nonexistent_files_are_skipped_and_logged(self, mock_debug):
-            c = Config()
-            c._load_yml = Mock(side_effect=IOError(2, "aw nuts"))
-            c.set_runtime_path("is-a.yml")  # Triggers use of _load_yml
-            c.load_runtime()
-            mock_debug.assert_any_call("Didn't see any is-a.yml, skipping.")
+        def nonexistent_runtime_file_raises(self):
+            # An explicitly specified runtime config file that does not
+            # exist (e.g. a typo) must not be silently skipped.
+            c = Config(runtime_path="does-not-exist.yml")
+            with pytest.raises(IOError):
+                c.load_runtime()
 
         @raises(IOError)
         def non_missing_file_IOErrors_are_raised(self):
