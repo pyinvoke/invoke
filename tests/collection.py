@@ -730,6 +730,17 @@ class Collection_:
                 collection.subcollection_from_path("lol.whatever.man")
 
     class serialized:
+        def uses_registered_task_name(self):
+            @task
+            def internal(c):
+                pass
+
+            coll = Collection()
+            coll.add_task(internal, name="public_name", default=True)
+
+            data = coll.serialized()
+            assert data["tasks"][0]["name"] == data["default"] == "public-name"
+
         def empty_collection(self):
             expected = dict(
                 name=None, help=None, tasks=[], default=None, collections=[]

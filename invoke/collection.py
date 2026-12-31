@@ -593,11 +593,13 @@ class Collection:
             "default": self.default,
             "tasks": [
                 {
-                    "name": self.transform(x.name),
-                    "help": helpline(x),
-                    "aliases": [self.transform(y) for y in x.aliases],
+                    "name": name,
+                    "help": helpline(task),
+                    "aliases": [
+                        self.transform(alias) for alias in task.aliases
+                    ],
                 }
-                for x in sorted(self.tasks.values(), key=lambda x: x.name)
+                for name, task in sorted(self.tasks.items())
             ],
             "collections": [
                 x.serialized()
