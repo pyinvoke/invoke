@@ -306,6 +306,18 @@ bar
             # Execute via collection default 'task' name.
             Executor(collection=main).execute("sub")
 
+        def implicit_default_subcollection_uses_its_configuration(self):
+            @task(default=True)
+            def mytask(c):
+                return c.my_key
+
+            sub = Collection("sub", mytask)
+            sub.configure({"my_key": "value"})
+            main = Collection()
+            main.add_collection(sub, default=True)
+
+            assert Executor(collection=main).execute() == {mytask: "value"}
+
     class returns_return_value_of_specified_task:
         def base_case(self):
             assert self.executor.execute("task1") == {self.task1: 7}
