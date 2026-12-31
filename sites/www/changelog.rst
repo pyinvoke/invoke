@@ -2,6 +2,9 @@
 Changelog
 =========
 
+- :bug:`-` Keep partial prompts after a complete match in `.Responder` so
+  prompts split across reads still receive a response. Thanks to
+  ``@linhongyu510`` for the fix.
 - :release:`3.0.4 <2026-12-29>`
 - :bug:`1070` (based on work from :issue:`1053`, with side discussions/patches
   also in :issue:`1074`, :issue:`1077`) Use correctly sized `fnctl.ioctl`

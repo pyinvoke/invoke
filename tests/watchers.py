@@ -69,6 +69,21 @@ class Responder_:
         r = Responder(pattern="jump", response="how high?")
         assert list(r.submit("jump, wait, jump, wait")) == ["how high?"] * 2
 
+    def keeps_a_partial_prompt_after_a_complete_match(self):
+        r = Responder(pattern=r"Continue\?", response="yes")
+        assert list(r.submit("Continue? Cont")) == ["yes"]
+        assert list(r.submit("Continue? Continue?")) == ["yes"]
+
+    def does_not_replay_zero_width_prompts(self):
+        r = Responder(pattern=r"(?=yes)", response="ok")
+        assert list(r.submit("yes y")) == ["ok"]
+        assert list(r.submit("yes yes")) == ["ok"]
+
+    def preserves_captures_when_a_match_spans_reads(self):
+        r = Responder(pattern=r"(yes)|(no)", response="ok")
+        assert r.pattern_matches("yes n", r.pattern, "index") == [("yes", "")]
+        assert r.pattern_matches("yes no", r.pattern, "index") == [("", "no")]
+
     def patterns_span_multiple_lines(self):
         r = Responder(pattern=r"call.*problem", response="So sorry")
         output = """
