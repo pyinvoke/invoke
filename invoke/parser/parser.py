@@ -153,16 +153,8 @@ class Parser:
                     rest, token = token[2:], token[:2]
                     err = "Splitting {!r} into token {!r} and rest {!r}"
                     debug(err.format(full_token, token, rest))
-                    # Handle boolean flag block vs short-flag + value. Make
-                    # sure not to test the token as a context flag if we've
-                    # passed into 'storing unknown stuff' territory (e.g. on a
-                    # core-args pass, handling what are going to be task args)
-                    have_flag = (
-                        token in machine.context.flags
-                        and machine.current_state != "unknown"
-                    )
-                    if have_flag and machine.context.flags[token].takes_value:
-                        msg = "{!r} is a flag for current context & it takes a value, giving it {!r}"  # noqa
+                    if machine._short_flag_takes_value(token):
+                        msg = "{!r} takes a value, giving it {!r}"
                         debug(msg.format(token, rest))
                         mutations.append((index + 1, rest))
                     else:
@@ -243,6 +235,18 @@ class ParseMachine(StateMachine):
         debug("Available contexts: {!r}".format(self.contexts))
         # In case StateMachine does anything in __init__
         super().__init__()
+
+    def _short_flag_takes_value(self, token: str) -> bool:
+        # Leave unparsed task arguments intact during the core pass.
+        if self.current_state == "unknown":
+            return False
+        if self.context and token in self.context.flags:
+            return self.context.flags[token].takes_value
+        if self.initial and token in self.initial.flags:
+            flag = self.initial.flags[token]
+            # After a task name, -h gets its value from the task itself.
+            return flag.name != "help" and flag.takes_value
+        return False
 
     @property
     def waiting_for_flag_value(self) -> bool:

@@ -2,6 +2,9 @@
 Changelog
 =========
 
+- :bug:`-` Keep values attached to short core flags after a task name. For
+  example, ``inv build -T12`` now sets the same timeout as ``inv -T12 build``.
+  Patch by ``@yyyyt-png``.
 - :release:`3.0.4 <2026-12-29>`
 - :bug:`1070` (based on work from :issue:`1053`, with side discussions/patches
   also in :issue:`1074`, :issue:`1077`) Use correctly sized `fnctl.ioctl`

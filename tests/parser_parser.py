@@ -491,7 +491,25 @@ class Parser_:
                 result = parser.parse_argv(["mytask", "--hide", "both"])
                 assert result[0].args.hide.value == "both"
 
+            def attached_value_on_a_core_short_flag(self) -> None:
+                timeout = Argument(names=("command-timeout", "T"), kind=int)
+                parser = Parser(
+                    initial=Context(args=[timeout]), contexts=[Context("task")]
+                )
+                result = parser.parse_argv(["task", "-T12"])
+                assert result[0].args["command-timeout"].value == 12
+
         class edge_cases:
+            def task_boolean_shadows_a_core_flag_taking_a_value(self) -> None:
+                initial = Context(args=[Argument(names=("config", "f"))])
+                flags = [Argument("f", kind=bool), Argument("v", kind=bool)]
+                task = Context("task", args=flags)
+                parser = Parser(initial=initial, contexts=[task])
+                result = parser.parse_argv(["task", "-fv"])
+                assert result[0].args.config.value is None
+                assert result[1].args.f.value is True
+                assert result[1].args.v.value is True
+
             def core_bool_but_per_task_string(self) -> None:
                 # Initial parse context with bool --hide, and a task with a
                 # regular (string) --hide
@@ -508,6 +526,14 @@ class Parser_:
                 assert result[1].args.hide.value == "both"
 
         class help_treats_context_name_as_its_value:
+            def grouped_with_another_flag(self) -> None:
+                help_arg = Argument(names=("help", "h"), optional=True)
+                initial = Context(args=[help_arg, Argument("e", kind=bool)])
+                parser = Parser(initial=initial, contexts=[Context("task")])
+                result = parser.parse_argv(["task", "-he"])
+                assert result[0].args.help.value == "task"
+                assert result[0].args.e.value is True
+
             def by_itself_base_case(self) -> None:
                 task1 = Context("mytask")
                 init = Context(args=[Argument("help", optional=True)])
