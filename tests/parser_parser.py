@@ -69,6 +69,10 @@ class Parser_:
             with raises(ParseError):
                 Parser().parse_argv(["foo", "bar"])
 
+        def unknown_short_flags_before_a_task_raise_parse_error(self) -> None:
+            with raises(ParseError, match="No idea what '-q' is!"):
+                Parser([Context("task")]).parse_argv(["-qv", "task"])
+
         def unparsed_does_not_share_state(self) -> None:
             r = Parser(ignore_unknown=True).parse_argv(["self"])
             assert r.unparsed == ["self"]

@@ -237,9 +237,6 @@ class ParseMachine(StateMachine):
         super().__init__()
 
     def _short_flag_takes_value(self, token: str) -> bool:
-        # Leave unparsed task arguments intact during the core pass.
-        if self.current_state == "unknown":
-            return False
         if self.context and token in self.context.flags:
             return self.context.flags[token].takes_value
         if self.initial and token in self.initial.flags:
