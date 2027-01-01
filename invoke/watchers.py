@@ -1,6 +1,6 @@
 import re
 import threading
-from typing import Generator, Iterable
+from typing import Any, Generator, Iterable
 
 from .exceptions import ResponseNotAccepted
 
@@ -98,14 +98,27 @@ class Responder(StreamWatcher):
         index = getattr(self, index_attr)
         new = stream[index:]
         # Search, across lines if necessary
-        matches = re.findall(pattern, new, re.S)
-        # Update seek index if we've matched
+        matches: list[Any] = []
+        end = 0
+        for match in re.finditer(pattern, new, re.S):
+            # Keep the return values of findall for capturing patterns.
+            if match.re.groups > 1:
+                matches.append(match.groups(""))
+            elif match.re.groups:
+                matches.append(match.group(1) or "")
+            else:
+                matches.append(match.group())
+            end = match.end()
+            # Resume past a zero-width match so a lookahead isn't replayed.
+            if end == match.start() and end < len(new):
+                end += 1
+        # The suffix after the last match may start a split prompt.
         if matches:
-            setattr(self, index_attr, index + len(new))
+            setattr(self, index_attr, index + end)
         return matches
 
     def submit(self, stream: str) -> Generator[str, None, None]:
-        # Iterate over findall() response in case >1 match occurred.
+        # Yield a response for each match.
         for _ in self.pattern_matches(stream, self.pattern, "index"):
             yield self.response
 
