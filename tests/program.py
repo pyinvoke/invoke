@@ -576,6 +576,7 @@ Core options:
                                      parse remainder.
   --hide=STRING                      Set default value of run()'s 'hide' kwarg.
   --no-dedupe                        Disable task deduplication.
+  --no-echo                          Disable command echoing.
   --print-completion-script=STRING   Print the tab-completion script for your
                                      preferred shell (bash|zsh|fish).
   --prompt-for-sudo-password         Prompt user at start of session for the
@@ -1262,6 +1263,16 @@ Default 'build' task: .all
 
         def echo(self):
             self._test_flag("-e", "echo")
+
+        @pytest.mark.parametrize("flags", ["--no-echo", "--no-echo --echo"])
+        def no_echo_overrides_enabled_echo(self, monkeypatch, flags):
+            monkeypatch.setenv("INVOKE_RUN_ECHO", "1")
+
+            def check(c):
+                assert c.config.run.echo is False
+
+            program = Program(namespace=Collection(Task(check)))
+            program.run("inv {} check".format(flags))
 
         def timeout(self):
             for flag in ("-T", "--command-timeout"):

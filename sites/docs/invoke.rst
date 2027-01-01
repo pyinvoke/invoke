@@ -123,6 +123,12 @@ for anywhere in the command line. (For parsing details, see
 
     Echo executed commands before running.
 
+.. option:: --no-echo
+
+    Disable command echoing even when a configuration file sets ``run.echo``
+    to ``True`` or ``INVOKE_RUN_ECHO=1`` is set. If both flags are given,
+    ``--no-echo`` takes precedence over ``--echo``.
+
 .. option:: -f, --config
 
     Specify a :ref:`runtime configuration file <config-hierarchy>` to load.
