@@ -79,6 +79,11 @@ class Responder_:
         assert list(r.submit("yes y")) == ["ok"]
         assert list(r.submit("yes yes")) == ["ok"]
 
+    def preserves_an_optional_capture_from_a_split_prompt(self):
+        r = Responder(pattern=r"(yes)|no", response="ok")
+        assert r.pattern_matches("yes n", r.pattern, "index") == ["yes"]
+        assert r.pattern_matches("yes no", r.pattern, "index") == [""]
+
     def preserves_captures_when_a_match_spans_reads(self):
         r = Responder(pattern=r"(yes)|(no)", response="ok")
         assert r.pattern_matches("yes n", r.pattern, "index") == [("yes", "")]
