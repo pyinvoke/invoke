@@ -87,6 +87,12 @@ class Program:
                 help="Echo executed commands before running.",
             ),
             Argument(
+                names=("no-echo",),
+                kind=bool,
+                default=False,
+                help="Disable command echoing.",
+            ),
+            Argument(
                 names=("help", "h"),
                 optional=True,
                 help="Show core or per-task help and exit.",
@@ -325,7 +331,9 @@ class Program:
             run["pty"] = True
         if self.args.hide.value:
             run["hide"] = self.args.hide.value
-        if self.args.echo.value:
+        if self.args["no-echo"].value:
+            run["echo"] = False
+        elif self.args.echo.value:
             run["echo"] = True
         if self.args.dry.value:
             run["dry"] = True
