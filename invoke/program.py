@@ -29,6 +29,9 @@ if TYPE_CHECKING:
     from .util import Lexicon
 
 
+LIST_FORMATS = ("flat", "nested", "json")
+
+
 class Program:
     """
     Manages top-level CLI invocation, typically via ``setup.py`` entrypoints.
@@ -810,6 +813,12 @@ class Program:
         if not focus:
             msg = "No tasks found in collection '{}'!"
             raise Exit(msg.format(focus.name))
+        if self.list_format not in LIST_FORMATS:
+            raise ParseError(
+                "Invalid --list-format {!r}, expected one of: {}".format(
+                    self.list_format, ", ".join(LIST_FORMATS)
+                )
+            )
         # TODO: now that flat/nested are almost 100% unified, maybe rethink
         # this a bit?
         getattr(self, "list_{}".format(self.list_format))()
