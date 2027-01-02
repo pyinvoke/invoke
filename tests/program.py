@@ -1195,6 +1195,14 @@ Default 'build' task: .all
                         err="Sub-collection 'nope' not found!\n",
                     )
 
+            class invalid_format:
+                def exits_with_message(self):
+                    expect(
+                        "-c tree --list --list-format=bogus",
+                        err="Invalid --list-format 'bogus', expected one of: "
+                        "flat, nested, json\n",
+                    )
+
             class json:
                 def setup_method(self):
                     # Stored expected data as an actual JSON file cuz it's big
